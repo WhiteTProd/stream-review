@@ -224,7 +224,6 @@
   const form = document.getElementById("reviewForm");
   const card = document.getElementById("card");
   const starsWrap = document.getElementById("stars");
-  const ratingText = document.getElementById("ratingText");
   const ratingField = document.getElementById("ratingField");
   let rating = 0;
 
@@ -250,14 +249,8 @@
   }
   const starLabels = [...starsWrap.querySelectorAll(".star")];
 
-  function paint(n, preview) {
+  function paint(n) {
     starLabels.forEach((s, i) => s.classList.toggle("on", i < n));
-    if (n) {
-      ratingText.textContent = `${LABELS[n-1]}`;
-      ratingText.classList.toggle("set", !preview || n === rating);
-    } else {
-      ratingText.classList.remove("set");
-    }
   }
 
   starLabels.forEach(s => {
