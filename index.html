@@ -253,6 +253,32 @@
     starLabels.forEach((s, i) => s.classList.toggle("on", i < n));
   }
 
+  // Rating sound: pitch rises with a higher star rating
+  let audioCtx, soundBuffer, soundLoading;
+  function loadSound() {
+    if (soundLoading) return soundLoading;
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    soundLoading = fetch("sounds/fart.mp3")
+      .then(res => res.arrayBuffer())
+      .then(arr => audioCtx.decodeAudioData(arr))
+      .then(buf => { soundBuffer = buf; return buf; });
+    return soundLoading;
+  }
+  loadSound().catch(() => {});
+
+  function playRatingSound(n) {
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    const fire = buf => {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = 0.75 + (n - 1) * 0.15;
+      src.connect(audioCtx.destination);
+      src.start();
+    };
+    if (soundBuffer) fire(soundBuffer);
+    else loadSound().then(fire).catch(() => {});
+  }
+
   starLabels.forEach(s => {
     s.addEventListener("mouseenter", () => paint(+s.dataset.v, true));
   });
@@ -260,6 +286,7 @@
   starsWrap.addEventListener("change", e => {
     rating = +e.target.value;
     paint(rating);
+    playRatingSound(rating);
     ratingField.classList.remove("invalid");
     const lbl = starLabels[rating - 1];
     lbl.classList.remove("bump"); void lbl.offsetWidth; lbl.classList.add("bump");
