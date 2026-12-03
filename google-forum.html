@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave a Review</title>
+<style>
+  :root {
+    --accent: #000000;
+    --accent-dark: #000000;
+    --accent-soft: #ffffff;
+    --accent-ring: rgba(59, 91, 219, 0.18);
+    --star: #676767;
+    --star-empty: #cfcfcf;
+    --text: #1f2328;
+    --muted: #656d76;
+    --border: #d8dde3;
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --error: #d6336c;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(31, 35, 40, 0.08), 0 8px 24px rgba(31, 35, 40, 0.07);
+    overflow: hidden;
+  }
+  .card-top { height: 6px; background: linear-gradient(90deg, var(--accent), #000000); }
+  .inner { padding: 36px 40px 32px; }
+
+  /* Header */
+  .head { margin-bottom: 30px; }
+  .title-banner { display: block; width: 100%; height: auto; }
+  .intro { margin-top: 18px; }
+  .sub { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+  .sub:last-child { margin-bottom: 0; }
+
+  /* Fields */
+  .field { margin-bottom: 23px; }
+  .label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 9px; }
+  .req { color: var(--error); }
+  .opt { color: var(--muted); font-weight: 400; font-size: 13px; }
+  input[type="text"], textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder, textarea::placeholder { color: #9aa1a9; }
+  textarea { min-height: 140px; resize: vertical; line-height: 1.5; display: block; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .counter { text-align: right; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+  /* Star rating */
+  .rating-box {
+    display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+    padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: #fafbfc;
+    transition: border-color .15s;
+  }
+  .stars { display: flex; justify-content: center; gap: 2px; width: 100%; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+  .star { cursor: pointer; display: block; line-height: 0; padding: 3px; border-radius: 8px; transition: transform .12s ease; }
+  .star img { width: 54px; height: 54px; display: block; filter: grayscale(1) opacity(.45); transition: filter .12s ease; }
+  .star.on img { filter: none; }
+  .star:hover { transform: scale(1.12); }
+  .star.bump { animation: bump .25s ease; }
+  .stars input:focus-visible + .star { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .rating-text { font-size: 14.5px; color: var(--muted); font-weight: 500; }
+  .rating-text.set { color: var(--text); font-weight: 600; }
+
+  .error-msg { color: var(--error); font-size: 13px; margin-top: 6px; display: none; }
+  .field.invalid .error-msg { display: block; }
+  .field.invalid .rating-box { border-color: var(--error); }
+
+  /* Submit */
+  .submit {
+    width: 100%; margin-top: 6px; background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+    padding: 16px; font: inherit; font-size: 16.5px; font-weight: 600; cursor: pointer;
+    display: flex; justify-content: center; align-items: center; gap: 10px; transition: background .15s;
+  }
+  .submit:hover { background: var(--accent-dark); }
+  .submit:disabled { opacity: .75; cursor: wait; }
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite; display: none;
+  }
+  .submit.loading .spinner { display: block; }
+  .fine { font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0 0; }
+  .send-error { color: var(--error); font-size: 13.5px; text-align: center; margin: 12px 0 0; display: none; }
+
+  /* Thank-you panel */
+  .thanks { display: none; text-align: center; padding: 58px 40px 50px; }
+  .card.done .thanks { display: block; }
+  .card.done form { display: none; }
+  .check {
+    width: 72px; height: 72px; border-radius: 50%; background: #e6fcf5; color: #0ca678;
+    display: grid; place-items: center; margin: 0 auto 20px; animation: pop .4s ease;
+  }
+  .check svg { width: 34px; height: 34px; }
+  .thanks h2 { margin: 0 0 8px; font-size: 24px; }
+  .thanks p { margin: 0 auto; color: var(--muted); font-size: 16px; max-width: 360px; line-height: 1.5; }
+  .thanks-stars { margin: 18px 0 24px; display: flex; justify-content: center; gap: 2px; }
+  .thanks-stars img { width: 32px; height: 32px; filter: grayscale(1) opacity(.45); }
+  .thanks-stars img.on { filter: none; }
+  .again {
+    background: none; border: 1px solid var(--border); border-radius: 10px; padding: 12px 20px;
+    font: inherit; font-size: 15px; font-weight: 500; color: var(--text); cursor: pointer;
+  }
+  .again:hover { background: #f6f8fa; }
+  .preview-note { margin-top: 18px !important; font-size: 12.5px !important; color: #a0631c !important; display: none; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bump { 50% { transform: scale(1.3); } }
+  @keyframes pop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+
+  @media (max-width: 520px) {
+    .row { grid-template-columns: 1fr; gap: 0; }
+    .inner { padding: 28px 22px 24px; }
+    .star img { width: 46px; height: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="card-top"></div>
+
+  <form id="reviewForm" class="inner" novalidate>
+    <div class="head">
+      <img class="title-banner" src="images/stream-review-title-card.png" alt="WhiteTProd's Stream Review!">
+      <div class="intro">
+        <p class="sub">Over the past year, I've spent almost 500 hours shitting out content for Twitch, so, if you think about it, your feedback is metaphorically what will help flush it all away! Whether you decide to help clean my ass with a wad of toilet paper or a box of sandpaper, that's up to you!</p>
+        <p class="sub">Be sure to leave your personal overall rating for streams this year, your online name, and a final note of reflection to send off the year of 2026, and we will look over your reviews at the end of the year! And genuinely, thank you for being here and a part of this journey with me, and I can't wait to see you all in 2027!</p>
+      </div>
+    </div>
+
+    <!-- Name + Email -->
+    <div class="row">
+      <div class="field" data-key="name">
+        <label class="label" for="name">Your Username <span class="req">*</span></label>
+        <input type="text" id="name" name="name" placeholder="e.g. WhiteTProd" required autocomplete="name">
+        <div class="error-msg">Please enter your username.</div>
+      </div>
+    </div>
+    
+    <!-- Rating -->
+    <div class="field" id="ratingField">
+      <span class="label" id="ratingLabel">Your rating <span class="req">*</span></span>
+      <div class="rating-box">
+        <div class="stars" role="radiogroup" aria-labelledby="ratingLabel" id="stars"></div>
+      </div>
+      <div class="error-msg">Please choose a star rating.</div>
+    </div>
+
+    <!-- Review -->
+    <div class="field" data-key="review">
+      <label class="label" for="review">Your review <span class="req">*</span></label>
+      <textarea id="review" name="review" placeholder="What did you like? What could be better?" maxlength="1000" required></textarea>
+      <div class="counter"><span id="count">0</span> / 1000</div>
+      <div class="error-msg">Please write a few words about your experience.</div>
+    </div>
+
+    <button type="submit" class="submit" id="submitBtn">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="submitText">Submit review</span>
+    </button>
+    <p class="send-error" id="sendError">Something went wrong. Please check your connection and try again.</p>
+    <p class="fine">Fields marked <span class="req">*</span> are required.</p>
+  </form>
+
+  <div class="thanks" role="status" aria-live="polite">
+    <div class="check" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <h2>Thanks for your review!</h2>
+    <p>We really appreciate you taking the time to share your experience.</p>
+    <div class="thanks-stars" id="thanksStars"></div>
+    <button type="button" class="again" id="againBtn">Write another review</button>
+    <p class="preview-note" id="previewNote">Preview mode: nothing was sent. Add your Google Form ID in CONFIG to go live.</p>
+  </div>
+</div>
+
+<script>
+  /* ===================== CONFIG: EDIT THIS PART ===================== */
+  const CONFIG = {
+    // The long code from your pre-filled link, between /e/ and /viewform
+    FORM_ID: "1FAIpQLSfE_1jiamO7fDBaOFZEfZAvvuh9bJONqiLsea3ZPwmf0Z9fFw",
+
+    // The entry IDs from your pre-filled link.
+    // Set any optional one to null to hide that question from the form.
+    entries: {
+      rating:    "entry.1331572095",
+      name:      "entry.1911694904",
+      email:     null,
+      title:     null,
+      review:    "entry.833594866",
+      recommend: null
+    }
+  };
+  /* ================================================================== */
+
+  const LABELS = ["Terrible", "Poor", "Average", "Good", "Excellent"];
+  const STAR_IMAGES = ["images/star1.png", "images/star2.png", "images/star3.png", "images/star4.png", "images/star5.png"];
+  const starImg = (n, cls = "") => `<img src="${STAR_IMAGES[n-1]}" class="${cls}" aria-hidden="true" alt="">`;
+
+  const isLive = CONFIG.FORM_ID && !CONFIG.FORM_ID.startsWith("PASTE_");
+  const form = document.getElementById("reviewForm");
+  const card = document.getElementById("card");
+  const starsWrap = document.getElementById("stars");
+  const ratingText = document.getElementById("ratingText");
+  const ratingField = document.getElementById("ratingField");
+  let rating = 0;
+
+  // Hide questions whose entry ID is set to null
+  document.querySelectorAll("[data-key]").forEach(el => {
+    const key = el.dataset.key;
+    if (key !== "review" && CONFIG.entries[key] === null) {
+      el.remove();
+    }
+  });
+  // If one of the name/email pair was hidden, let the other take the full row
+  document.querySelectorAll(".row").forEach(r => {
+    if (r.children.length === 1) r.style.gridTemplateColumns = "1fr";
+  });
+
+  // Build stars
+  for (let i = 1; i <= 5; i++) {
+    starsWrap.insertAdjacentHTML("beforeend",
+      `<input class="sr-only" type="radio" name="rating" id="star${i}" value="${i}">
+       <label class="star" for="star${i}" data-v="${i}" title="${LABELS[i-1]}">
+         ${starImg(i)}<span class="sr-only">${i} star${i > 1 ? "s" : ""}, ${LABELS[i-1]}</span>
+       </label>`);
+  }
+  const starLabels = [...starsWrap.querySelectorAll(".star")];
+
+  function paint(n, preview) {
+    starLabels.forEach((s, i) => s.classList.toggle("on", i < n));
+    if (n) {
+      ratingText.textContent = `${LABELS[n-1]}`;
+      ratingText.classList.toggle("set", !preview || n === rating);
+    } else {
+      ratingText.classList.remove("set");
+    }
+  }
+
+  starLabels.forEach(s => {
+    s.addEventListener("mouseenter", () => paint(+s.dataset.v, true));
+  });
+  starsWrap.addEventListener("mouseleave", () => paint(rating));
+  starsWrap.addEventListener("change", e => {
+    rating = +e.target.value;
+    paint(rating);
+    ratingField.classList.remove("invalid");
+    const lbl = starLabels[rating - 1];
+    lbl.classList.remove("bump"); void lbl.offsetWidth; lbl.classList.add("bump");
+  });
+
+  // Character counter
+  const review = document.getElementById("review");
+  const count = document.getElementById("count");
+  review.addEventListener("input", () => { count.textContent = review.value.length; });
+
+  // Clear errors as people type
+  form.addEventListener("input", e => {
+    const f = e.target.closest(".field");
+    if (f && e.target.checkValidity()) f.classList.remove("invalid");
+  });
+
+  function validate() {
+    let ok = true, first = null;
+    if (!rating) { ratingField.classList.add("invalid"); ok = false; first = first || starsWrap.querySelector("input"); }
+    form.querySelectorAll("input[type=text], input[type=email], textarea").forEach(el => {
+      const valid = el.checkValidity() && !(el.required && !el.value.trim());
+      el.closest(".field").classList.toggle("invalid", !valid);
+      if (!valid) { ok = false; first = first || el; }
+    });
+    if (first) first.focus();
+    return ok;
+  }
+
+  const submitBtn = document.getElementById("submitBtn");
+  const sendError = document.getElementById("sendError");
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    sendError.style.display = "none";
+    if (!validate()) return;
+
+    const data = new URLSearchParams();
+    const add = (key, value) => {
+      const id = CONFIG.entries[key];
+      if (id && value !== undefined && value !== "") data.append(id, value);
+    };
+    add("rating", `${rating} - ${LABELS[rating - 1]}`);
+    const val = id => document.getElementById(id)?.value.trim();
+    add("name", val("name"));
+    add("email", val("email"));
+    add("title", val("title"));
+    add("review", review.value.trim());
+    add("recommend", form.querySelector("input[name=recommend]:checked")?.value);
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add("loading");
+    document.getElementById("submitText").textContent = "Submitting…";
+
+    try {
+      if (isLive) {
+        await fetch(`https://docs.google.com/forms/d/e/${CONFIG.FORM_ID}/formResponse`, {
+          method: "POST",
+          mode: "no-cors",
+          body: data
+        });
+      } else {
+        await new Promise(r => setTimeout(r, 700));
+      }
+      showThanks();
+    } catch (err) {
+      sendError.style.display = "block";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("loading");
+      document.getElementById("submitText").textContent = "Submit review";
+    }
+  });
+
+  function showThanks() {
+    document.getElementById("thanksStars").innerHTML =
+      Array.from({ length: 5 }, (_, i) => starImg(i + 1, i < rating ? "on" : "")).join("");
+    document.getElementById("previewNote").style.display = isLive ? "none" : "block";
+    card.classList.add("done");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.getElementById("againBtn").addEventListener("click", () => {
+    form.reset();
+    rating = 0;
+    paint(0);
+    count.textContent = "0";
+    form.querySelectorAll(".invalid").forEach(f => f.classList.remove("invalid"));
+    card.classList.remove("done");
+  });
+</script>
+</body>
+</html>
